@@ -1345,8 +1345,12 @@ function coletarEmprestimosPagos() {
     }));
 }
 
+// Trava de envio: enquanto um lançamento está sendo salvo, novos cliques em Salvar são ignorados.
+let salvandoLancamento = false;
+
 async function salvarLancamento(e) {
     e.preventDefault();
+    if (salvandoLancamento) return;
 
     const editId = document.getElementById('lancEditId').value;
 
@@ -1379,6 +1383,9 @@ async function salvarLancamento(e) {
         status: editId ? (lancamentos.find(l => l.id === editId)?.status || 'aberto') : 'aberto'
     };
 
+    const botaoSalvar = document.querySelector('#formLancamento button[type="submit"]');
+    salvandoLancamento = true;
+    if (botaoSalvar) botaoSalvar.disabled = true;
     try {
         const response = await fetch(`${API_URL}/lancamentos`, {
             method: 'POST',
@@ -1403,11 +1410,17 @@ async function salvarLancamento(e) {
                 }
             }
         } else {
-            notificar('Erro ao salvar lançamento', 'error');
+            const erro = await response.json().catch(() => ({}));
+            notificar(erro.erro || 'Erro ao salvar lançamento', 'error');
+            // Já existe: atualiza a lista para o lançamento aparecer.
+            if (response.status === 409) await carregarDados();
         }
     } catch (error) {
         console.error('Erro:', error);
         notificar('Erro ao salvar lançamento', 'error');
+    } finally {
+        salvandoLancamento = false;
+        if (botaoSalvar) botaoSalvar.disabled = false;
     }
 }
 

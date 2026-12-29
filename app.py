@@ -1188,12 +1188,23 @@ def adicionar_lancamento():
     data = request.json
     
     try:
+        # Um lançamento por colaborador/mês: conferido aqui, no servidor, porque a tela só conhece
+        # o que já carregou (outra aba, outro computador ou um reenvio após erro de rede).
+        repetido = {'erro': 'Já existe um lançamento deste colaborador neste mês. Abra-o na lista para editar.'}
+
         # Lógica de Edição
         if data.get('id'):
             lancamento = Lancamento.query.get(data['id'])
             if not lancamento:
                 return jsonify({'erro': 'Lançamento não encontrado'}), 404
-            
+
+            # Só barra se a edição MUDAR o colaborador/mês para um já ocupado (duplicados antigos
+            # continuam editáveis).
+            chave_nova = (data.get('colaboradorId', lancamento.colaboradorId), data.get('mes', lancamento.mes))
+            if chave_nova != (lancamento.colaboradorId, lancamento.mes) and Lancamento.query.filter_by(
+                    colaboradorId=chave_nova[0], mes=chave_nova[1]).first():
+                return jsonify(repetido), 409
+
             # Atualiza campos (emprestimosPagos/faltas/atestados são tratados à parte, pois são JSON)
             campos_json = {'emprestimosPagos', 'faltas', 'atestados'}
             for key, value in data.items():
@@ -1204,6 +1215,8 @@ def adicionar_lancamento():
             
         # Lógica de Criação
         else:
+            if Lancamento.query.filter_by(colaboradorId=data['colaboradorId'], mes=data['mes']).first():
+                return jsonify(repetido), 409
             new_id = str(int(datetime.now().timestamp() * 1000))
             lancamento = Lancamento(
                 id=new_id,

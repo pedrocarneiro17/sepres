@@ -298,7 +298,9 @@ cadastro + **Dias Trabalhados**) calcula a remuneração do mês (`valorDiaria �
 ### 5.7 Um lançamento por colaborador/mês
 
 Ao escolher colaborador + mês: se já existe **finalizado**, bloqueia e orienta reabrir;
-se **aberto**, carrega para edição. Essa validação existe só na tela, não na API.
+se **aberto**, carrega para edição. Além disso, a **API recusa** (`409`) criar um segundo
+lançamento do mesmo colaborador/mês (ou mover um lançamento para um mês já ocupado), e o botão
+Salvar fica travado enquanto o envio não termina.
 
 ### 5.8 Férias, CPF único e exclusão
 
@@ -558,8 +560,8 @@ por nome e pede confirmação com a quantidade. Reabrir continua sendo individua
 
 ## 9. Pontos de atenção conhecidos
 
-- **Duplicidade de lançamento (colaborador + mês)** só é impedida na interface; a API
-  aceita duplicatas em chamada direta.
+- **Duplicidade de lançamento (colaborador + mês)** é recusada pela API, mas não há restrição
+  única no banco (duplicados antigos continuam existindo até serem excluídos).
 - **IDs por timestamp em ms** (`Colaborador`, `Lancamento`) podem colidir sob alta
   concorrência; `Emprestimo` mitiga com bytes aleatórios.
 - **Limite de tentativas em memória**: zera quando o serviço reinicia e vale por processo
